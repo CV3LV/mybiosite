@@ -1,0 +1,556 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GLOWRENCE — Interactive Designer</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=Inter:wght@300;400;500;600;700&display=swap');
+
+  * {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+  }
+
+  body {
+    font-family: 'Inter', sans-serif;
+    overflow: hidden;
+    height: 100vh;
+    width: 100vw;
+    background: #0a0a0a;
+  }
+
+  .header {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    padding: 20px 60px 15px;
+    z-index: 100;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  .header-top {
+    display: flex;
+    justify-content: space-between;
+    width: 100%;
+    margin-bottom: 12px;
+  }
+
+  .header .logo {
+    font-size: 0.85rem;
+    font-weight: 700;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: #fff;
+    transition: color 0.6s ease;
+  }
+
+  .header .about {
+    font-size: 0.85rem;
+    font-weight: 600;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: #fff;
+    cursor: pointer;
+    transition: color 0.6s ease;
+  }
+
+  .header .about:hover {
+    opacity: 0.7;
+  }
+
+  .progress-dots {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+  }
+
+  .progress-dot {
+    width: 24px;
+    height: 4px;
+    border-radius: 2px;
+    background: rgba(255, 255, 255, 0.25);
+    transition: background 0.3s ease, width 0.3s ease;
+    cursor: pointer;
+  }
+
+  .progress-dot.active {
+    background: rgba(255, 255, 255, 0.9);
+    width: 32px;
+  }
+
+  .color-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 0;
+    transition: background-color 0.6s ease;
+    pointer-events: none;
+  }
+
+  .portfolio {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    height: 100vh;
+    width: 100%;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scroll-snap-type: x mandatory;
+    scroll-behavior: smooth;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .portfolio::-webkit-scrollbar {
+    display: none;
+  }
+
+  .slide {
+    min-width: 100vw;
+    height: 100vh;
+    scroll-snap-align: start;
+    display: flex;
+    flex-direction: column;
+    padding: 90px 60px 60px;
+    position: relative;
+  }
+
+  .slide-content {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .slide-image {
+    width: 700px;
+    height: 280px;
+    border-radius: 12px;
+    overflow: hidden;
+    margin-bottom: 20px;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+    flex-shrink: 0;
+  }
+
+  .slide-image img {
+    width: 700px;
+    height: 280px;
+    object-fit: cover;
+    display: block;
+  }
+
+  .slide-mockup {
+    width: 220px;
+    height: 120px;
+    border-radius: 8px;
+    overflow: hidden;
+    margin-bottom: 30px;
+    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.4);
+    border: 3px solid rgba(255, 255, 255, 0.2);
+    background: #fff;
+    flex-shrink: 0;
+  }
+
+  .slide-mockup img {
+    width: 220px;
+    height: 120px;
+    object-fit: cover;
+    display: block;
+  }
+
+  .slide-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 4rem;
+    font-weight: 700;
+    margin-bottom: 15px;
+    text-align: center;
+    color: #fff;
+  }
+
+  .slide-desc {
+    font-size: 1.05rem;
+    line-height: 1.6;
+    text-align: center;
+    max-width: 500px;
+    margin-bottom: 25px;
+    color: rgba(255, 255, 255, 0.85);
+  }
+
+  .slide-cta {
+    font-size: 0.9rem;
+    font-weight: 600;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: #fff;
+    transition: gap 0.3s;
+  }
+
+  .slide-cta:hover {
+    gap: 14px;
+  }
+
+  .intro {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: #0a0a0a;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: flex-start;
+    padding: 60px;
+    z-index: 200;
+    transition: opacity 0.8s ease, transform 0.8s ease;
+  }
+
+  .intro.hidden {
+    opacity: 0;
+    transform: translateY(-30px);
+    pointer-events: none;
+  }
+
+  .intro h1 {
+    font-family: 'Playfair Display', serif;
+    font-size: 4.5rem;
+    font-weight: 700;
+    color: #5a8fa8;
+    margin-bottom: 10px;
+    opacity: 0;
+    animation: fadeUp 1s 0.3s forwards;
+  }
+
+  .intro h2 {
+    font-size: 1.1rem;
+    font-weight: 600;
+    letter-spacing: 4px;
+    text-transform: uppercase;
+    color: #ccc;
+    opacity: 0;
+    animation: fadeUp 1s 0.6s forwards;
+  }
+
+  .intro .tagline {
+    position: absolute;
+    bottom: 60px;
+    left: 60px;
+    font-style: italic;
+    font-size: 1rem;
+    color: #888;
+    opacity: 0;
+    animation: fadeUp 1s 1s forwards;
+  }
+
+  .intro .scroll-hint {
+    position: absolute;
+    bottom: 60px;
+    right: 60px;
+    font-size: 0.85rem;
+    color: #666;
+    opacity: 0;
+    animation: fadeUp 1s 1.3s forwards;
+  }
+
+  @keyframes fadeUp {
+    from {
+      opacity: 0;
+      transform: translateY(20px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  @media (max-width: 768px) {
+    .header {
+      padding: 15px 25px 12px;
+    }
+
+    .intro h1 {
+      font-size: 2.5rem;
+    }
+
+    .intro {
+      padding: 30px;
+    }
+
+    .intro .tagline {
+      left: 30px;
+      bottom: 30px;
+    }
+
+    .intro .scroll-hint {
+      right: 30px;
+      bottom: 30px;
+    }
+
+    .slide {
+      padding: 80px 25px 40px;
+    }
+
+    .slide-title {
+      font-size: 2.5rem;
+    }
+
+    .slide-image {
+      width: 100%;
+      max-width: 700px;
+      height: 200px;
+    }
+
+    .slide-image img {
+      width: 100%;
+      height: 200px;
+    }
+
+    .slide-mockup {
+      width: 180px;
+      height: 100px;
+    }
+
+    .slide-mockup img {
+      width: 180px;
+      height: 100px;
+    }
+  }
+</style>
+</head>
+<body>
+
+<div class="intro" id="intro">
+  <h1>GLOWRENCE</h1>
+  <h2>Interactive Designer</h2>
+  <div class="tagline">I'm only one call away.. to save the day</div>
+  <div class="scroll-hint">Scroll → to explore</div>
+</div>
+
+<div class="color-overlay" id="colorOverlay"></div>
+
+<div class="header" id="header">
+  <div class="header-top">
+    <span class="logo">GLOWRENCE</span>
+    <span class="about">@CV3LV</span>
+  </div>
+  <div class="progress-dots" id="progressDots"></div>
+</div>
+
+<div class="portfolio" id="portfolio">
+
+  <div class="slide" data-color="#5a8fa8">
+    <div class="slide-content">
+      <div class="slide-image">
+        <img src="image/Mrk1.webp" alt="Fun project" width="700" height="280">
+      </div>
+      <div class="slide-mockup">
+        <img src="image/Mrk9.webp" alt="Mockup" width="220" height="120">
+      </div>
+      <div class="slide-title">Сommunication</div>
+      <div class="slide-desc">Continuous communication with the client.</div>
+      <div class="slide-cta">every day</div>
+    </div>
+  </div>
+
+  <div class="slide" data-color="#f0a0b8">
+    <div class="slide-content">
+      <div class="slide-image">
+        <img src="image/Mrk2.webp" alt="Blurr project" width="700" height="280">
+      </div>
+      <div class="slide-mockup">
+        <img src="image/Mrk10.webp" alt="Mockup" width="220" height="120">
+      </div>
+      <div class="slide-title">P2W</div>
+      <div class="slide-desc">Pay half the amount before the order is completed.</div>
+      <div class="slide-cta">Warranty</div>
+    </div>
+  </div>
+
+  <div class="slide" data-color="#7ba8d4">
+    <div class="slide-content">
+      <div class="slide-image">
+        <img src="image/Mrk3.webp" alt="Ueno project" width="700" height="280">
+      </div>
+      <div class="slide-mockup">
+        <img src="image/Mrk11.webp" alt="Mockup" width="220" height="120">
+      </div>
+      <div class="slide-title">Code</div>
+      <div class="slide-desc">Сlean, scalable code without unnecessary strings</div>
+      <div class="slide-cta">Professional</div>
+    </div>
+  </div>
+
+  <div class="slide" data-color="#1a6b6b">
+    <div class="slide-content">
+      <div class="slide-image">
+        <img src="image/Mrk4.webp" alt="Airbnb project" width="700" height="280">
+      </div>
+      <div class="slide-mockup">
+        <img src="image/Mrk12.webp" alt="Mockup" width="220" height="120">
+      </div>
+      <div class="slide-title">Mini APP</div>
+      <div class="slide-desc">A beautifully designed mini-app within Telegram</div>
+      <div class="slide-cta">Beauty</div>
+    </div>
+  </div>
+
+  <div class="slide" data-color="#f5e6e0">
+    <div class="slide-content">
+      <div class="slide-image">
+        <img src="image/Mrk5.webp" alt="Google project" width="700" height="280">
+      </div>
+      <div class="slide-mockup">
+        <img src="image/Mrk13.webp" alt="Mockup" width="220" height="120">
+      </div>
+      <div class="slide-title" style="color: #e85050;">Database</div>
+      <div class="slide-desc" style="color: #555;">Support for a scalable database for efficient operation</div>
+      <div class="slide-cta" style="color: #333;">Efficiency</div>
+    </div>
+  </div>
+
+  <div class="slide" data-color="#f050a0">
+    <div class="slide-content">
+      <div class="slide-image">
+        <img src="image/Mrk6.webp" alt="Snack project" width="700" height="280">
+      </div>
+      <div class="slide-mockup">
+        <img src="image/Mrk14.webp" alt="Mockup" width="220" height="120">
+      </div>
+      <div class="slide-title" style="color: #50e8d0;">Administration</div>
+      <div class="slide-desc">User-friendly admin panel with full access and protection</div>
+      <div class="slide-cta">You are a god</div>
+    </div>
+  </div>
+
+  <div class="slide" data-color="#d42020">
+    <div class="slide-content">
+      <div class="slide-image">
+        <img src="image/Mrk7.webp" alt="Iv-Skaya project" width="700" height="280">
+      </div>
+      <div class="slide-mockup">
+        <img src="image/Mrk15.webp" alt="Mockup" width="220" height="120">
+      </div>
+      <div class="slide-title">Business</div>
+      <div class="slide-desc">I build applications that are ready for serious work</div>
+      <div class="slide-cta">Progressiveness</div>
+    </div>
+  </div>
+
+  <div class="slide" data-color="#1a3a3a">
+    <div class="slide-content">
+      <div class="slide-image">
+        <img src="image/Mrk8.webp" alt="Eagle Films project" width="700" height="280">
+      </div>
+      <div class="slide-mockup">
+        <img src="image/Mrk16.webp" alt="Mockup" width="220" height="120">
+      </div>
+      <div class="slide-title" style="color: #c8a878;">Updates</div>
+      <div class="slide-desc">I follow all Telegram innovations and guarantee full functionality</div>
+      <div class="slide-cta">Future</div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+  const portfolio = document.getElementById('portfolio');
+  const intro = document.getElementById('intro');
+  const colorOverlay = document.getElementById('colorOverlay');
+  const progressDotsContainer = document.getElementById('progressDots');
+  const slides = document.querySelectorAll('.slide');
+  const totalSlides = slides.length;
+  let currentSlide = 0;
+  let introDismissed = false;
+
+  for (let i = 0; i < totalSlides; i++) {
+    const dot = document.createElement('div');
+    dot.className = 'progress-dot' + (i === 0 ? ' active' : '');
+    dot.addEventListener('click', () => goToSlide(i));
+    progressDotsContainer.appendChild(dot);
+  }
+
+  const progressDots = document.querySelectorAll('.progress-dot');
+
+  function updateProgressDots() {
+    progressDots.forEach((dot, index) => {
+      dot.classList.toggle('active', index === currentSlide);
+    });
+  }
+
+  function updateColor() {
+    const color = slides[currentSlide].getAttribute('data-color');
+    colorOverlay.style.backgroundColor = color;
+  }
+
+  function goToSlide(index) {
+    currentSlide = index;
+    slides[index].scrollIntoView({ behavior: 'smooth', inline: 'start' });
+    updateProgressDots();
+    updateColor();
+  }
+
+  function navigate(dir) {
+    let next = currentSlide + dir;
+    if (next >= totalSlides) {
+      next = 0;
+    } else if (next < 0) {
+      next = totalSlides - 1;
+    }
+    goToSlide(next);
+  }
+
+  portfolio.addEventListener('scroll', () => {
+    const scrollLeft = portfolio.scrollLeft;
+    const slideWidth = window.innerWidth;
+    const newSlide = Math.round(scrollLeft / slideWidth);
+    if (newSlide !== currentSlide && newSlide >= 0 && newSlide < totalSlides) {
+      currentSlide = newSlide;
+      updateProgressDots();
+      updateColor();
+    }
+  });
+
+  function dismissIntro() {
+    if (!introDismissed) {
+      introDismissed = true;
+      intro.classList.add('hidden');
+      setTimeout(() => {
+        intro.style.display = 'none';
+        updateColor();
+      }, 800);
+    }
+  }
+
+  portfolio.addEventListener('scroll', dismissIntro);
+  intro.addEventListener('click', dismissIntro);
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowRight' || e.key === 'ArrowDown') {
+      e.preventDefault();
+      dismissIntro();
+      navigate(1);
+    } else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      dismissIntro();
+      navigate(-1);
+    }
+  });
+
+  setTimeout(dismissIntro, 4000);
+
+  updateColor();
+</script>
+
+</body>
+</html>
