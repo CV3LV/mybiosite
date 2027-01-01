@@ -1,0 +1,1214 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Chonky ASCII Fish</title>
+  <style>
+    :root {
+      --bg-top: #090611;
+      --bg-bottom: #160c29;
+      --acrylic-border: rgba(168, 85, 247, 0.42);
+      --stand-top: #6d28d9;
+      --stand-front: #4c1d95;
+      --stand-shadow: #220947;
+      --lcd-bg: #0c0716;
+      --lcd-ink: #e9d5ff;
+      --accent: #8b5cf6;
+      --accent-hover: #7c3aed;
+      --text-main: #f3e8ff;
+      --text-muted: #b79ced;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      min-height: 100%;
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      color: var(--text-main);
+      background: radial-gradient(circle at 30% 15%, #1e1038 0%, var(--bg-bottom) 45%, var(--bg-top) 100%);
+      overflow-x: hidden;
+    }
+
+    .app-shell {
+      max-width: 860px;
+      min-height: 100vh;
+      margin: 0 auto;
+      padding: 14px 14px 20px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .gadget-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      width: 100%;
+    }
+
+    .acrylic-block {
+      position: relative;
+      width: 100%;
+      background: linear-gradient(155deg, rgba(36, 20, 64, 0.9) 0%, rgba(18, 10, 34, 0.94) 55%, rgba(11, 6, 22, 0.96) 100%);
+      border: 2px solid var(--acrylic-border);
+      border-radius: 22px;
+      padding: 12px;
+      box-shadow:
+        0 20px 48px rgba(0, 0, 0, 0.65),
+        0 0 32px rgba(139, 92, 246, 0.2),
+        inset 0 2px 10px rgba(192, 132, 252, 0.18),
+        inset 0 -6px 14px rgba(88, 28, 135, 0.35);
+    }
+
+    .acrylic-glare {
+      pointer-events: none;
+      position: absolute;
+      inset: 6px;
+      border-radius: 16px;
+      background: linear-gradient(125deg, rgba(192, 132, 252, 0.14) 0%, rgba(168, 85, 247, 0.03) 28%, rgba(0, 0, 0, 0) 55%);
+      z-index: 3;
+    }
+
+    .screen-frame {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 10;
+      min-height: 300px;
+      max-height: 72vh;
+      background: var(--lcd-bg);
+      border-radius: 14px;
+      border: 2px solid rgba(139, 92, 246, 0.45);
+      box-shadow:
+        inset 0 3px 16px rgba(0, 0, 0, 0.75),
+        0 1px 0 rgba(192, 132, 252, 0.2);
+      overflow: hidden;
+      touch-action: none;
+      cursor: crosshair;
+    }
+
+    #tankCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    .screen-frame::after {
+      content: "";
+      pointer-events: none;
+      position: absolute;
+      inset: 0;
+      background: repeating-linear-gradient(
+        0deg,
+        rgba(168, 85, 247, 0.04) 0px,
+        rgba(168, 85, 247, 0.04) 1px,
+        transparent 1px,
+        transparent 3px
+      );
+      z-index: 2;
+    }
+
+    /* Overlay inside screen */
+    .screen-overlay {
+      position: absolute;
+      inset: 0;
+      z-index: 5;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 20px;
+      background: rgba(13, 8, 24, 0.86);
+      backdrop-filter: blur(5px);
+      transition: opacity 0.2s ease;
+    }
+
+    .screen-overlay.hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .overlay-ascii {
+      font-family: "JetBrains Mono", Consolas, monospace;
+      font-size: 18px;
+      font-weight: 700;
+      color: #c084fc;
+      text-shadow: 0 0 12px rgba(168, 85, 247, 0.6);
+      white-space: pre;
+      line-height: 1.25;
+      margin-bottom: 10px;
+    }
+
+    .overlay-title {
+      font-size: 20px;
+      font-weight: 800;
+      color: var(--lcd-ink);
+      margin-bottom: 6px;
+    }
+
+    .overlay-desc {
+      font-size: 13px;
+      color: var(--text-muted);
+      max-width: 380px;
+      line-height: 1.45;
+      margin-bottom: 16px;
+    }
+
+    .start-btn {
+      border: 1px solid #a855f7;
+      background: linear-gradient(135deg, #9333ea, #6d28d9);
+      color: #ffffff;
+      font-size: 14px;
+      font-weight: 700;
+      padding: 10px 24px;
+      border-radius: 12px;
+      cursor: pointer;
+      box-shadow: 0 6px 20px rgba(139, 92, 246, 0.45);
+      transition: transform 0.12s ease, filter 0.15s ease;
+    }
+
+    .start-btn:hover {
+      filter: brightness(1.12);
+    }
+
+    .start-btn:active {
+      transform: scale(0.96);
+    }
+
+    /* Dark-purple desk stand */
+    .acrylic-stand {
+      width: 74%;
+      height: 24px;
+      margin-top: -4px;
+      background: linear-gradient(180deg, var(--stand-top) 0%, var(--stand-front) 65%, var(--stand-shadow) 100%);
+      border-radius: 6px 6px 14px 14px;
+      box-shadow: 0 12px 26px rgba(0, 0, 0, 0.55), 0 4px 16px rgba(139, 92, 246, 0.25);
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .stand-led {
+      width: 38px;
+      height: 4px;
+      border-radius: 99px;
+      background: #d8b4fe;
+      box-shadow: 0 0 10px rgba(192, 132, 252, 0.9);
+    }
+
+    /* Mobile / Touch Analog Joystick */
+    .joystick-wrap {
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      margin-top: 14px;
+      user-select: none;
+    }
+
+    .joystick-base {
+      position: relative;
+      width: 132px;
+      height: 132px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 30%, rgba(44, 24, 78, 0.95), rgba(14, 8, 26, 0.96));
+      border: 2px solid rgba(168, 85, 247, 0.55);
+      box-shadow:
+        0 10px 26px rgba(0, 0, 0, 0.55),
+        0 0 16px rgba(139, 92, 246, 0.22),
+        inset 0 3px 10px rgba(0, 0, 0, 0.65);
+      touch-action: none;
+      cursor: grab;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .joystick-base::before {
+      content: "";
+      position: absolute;
+      width: 74px;
+      height: 74px;
+      border-radius: 50%;
+      border: 1.5px dashed rgba(192, 132, 252, 0.35);
+      pointer-events: none;
+    }
+
+    .joystick-base.active {
+      cursor: grabbing;
+    }
+
+    .joystick-knob {
+      width: 56px;
+      height: 56px;
+      border-radius: 50%;
+      background: linear-gradient(145deg, #a855f7, #5b21b6);
+      border: 2px solid rgba(233, 213, 255, 0.85);
+      box-shadow:
+        0 6px 16px rgba(139, 92, 246, 0.5),
+        inset 0 2px 4px rgba(255, 255, 255, 0.35);
+      transform: translate3d(0px, 0px, 0px);
+      transition: transform 0.14s cubic-bezier(0.22, 1, 0.36, 1);
+      pointer-events: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #faf5ff;
+      font-family: "JetBrains Mono", Consolas, monospace;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .joystick-base.active .joystick-knob {
+      transition: none;
+    }
+
+    .joystick-hint {
+      font-size: 11px;
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+
+    @media (max-width: 820px), (hover: none) and (pointer: coarse) {
+      .joystick-wrap {
+        display: flex;
+      }
+    }
+
+    @media (max-width: 560px) {
+      .app-shell {
+        padding: 10px 10px 18px;
+      }
+      .screen-frame {
+        aspect-ratio: 4 / 3;
+        min-height: 260px;
+      }
+      .joystick-base {
+        width: 124px;
+        height: 124px;
+      }
+      .joystick-knob {
+        width: 52px;
+        height: 52px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="app-shell">
+    <section class="gadget-wrap">
+      <div class="acrylic-block">
+        <div class="acrylic-glare"></div>
+
+        <div class="screen-frame" id="screenFrame">
+          <canvas id="tankCanvas"></canvas>
+
+          <div class="screen-overlay" id="screenOverlay">
+            <div class="overlay-ascii">&gt;&lt;(((o&gt;</div>
+            <div class="overlay-title" style="margin-bottom: 16px;">Покорми рыбку!</div>
+            <button type="button" class="start-btn" id="btnStart">▶ Играть</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="acrylic-stand" aria-hidden="true">
+        <div class="stand-led"></div>
+      </div>
+
+      <!-- Mobile Touch Analog Joystick -->
+      <div class="joystick-wrap" aria-label="Джойстик управления рыбкой">
+        <div class="joystick-base" id="joystickBase">
+          <div class="joystick-knob" id="joystickKnob">✦</div>
+        </div>
+        <div class="joystick-hint">Тяни джойстик, чтобы плыть</div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // --- 10 Growth Stages: from tiny fish to GIANT ---
+      const CHONK_STAGES = [
+        {
+          minEaten: 0,
+          name: 'Малёк',
+          speedFactor: 1.0,
+          hitRadius: 22,
+          fontSize: 17,
+          right: ['><(((o>'],
+          left:  ['<o)))><']
+        },
+        {
+          minEaten: 4,
+          name: 'Стройная',
+          speedFactor: 0.96,
+          hitRadius: 26,
+          fontSize: 18,
+          right: ['><((((o>'],
+          left:  ['<o))))><']
+        },
+        {
+          minEaten: 10,
+          name: 'Сытая',
+          speedFactor: 0.92,
+          hitRadius: 31,
+          fontSize: 18,
+          right: [
+            '  .---. ',
+            '><((  o>',
+            "  '---' "
+          ],
+          left: [
+            ' .---.  ',
+            '<o  ))><',
+            " '---'  "
+          ]
+        },
+        {
+          minEaten: 18,
+          name: 'Пухленькая',
+          speedFactor: 0.87,
+          hitRadius: 37,
+          fontSize: 18,
+          right: [
+            '   .-----. ',
+            ' ><((    o>',
+            "   '-----' "
+          ],
+          left: [
+            ' .-----.   ',
+            '<o    ))>< ',
+            " '-----'   "
+          ]
+        },
+        {
+          minEaten: 28,
+          name: 'Чонки',
+          speedFactor: 0.82,
+          hitRadius: 44,
+          fontSize: 18,
+          right: [
+            '   .-------. ',
+            '  /  ((     \\',
+            '><(        o>',
+            '  \\  ((     /',
+            "   '-------' "
+          ],
+          left: [
+            ' .-------.   ',
+            '/     ))  \\  ',
+            '<o        )><',
+            '\\     ))  /  ',
+            " '-------'   "
+          ]
+        },
+        {
+          minEaten: 40,
+          name: 'Очень чонки',
+          speedFactor: 0.77,
+          hitRadius: 52,
+          fontSize: 18,
+          right: [
+            '    .---------. ',
+            '  /   (((       \\',
+            ' |               |',
+            '><(            o>|',
+            ' |    (((        |',
+            '  \\             /',
+            "    '---------' "
+          ],
+          left: [
+            ' .---------.    ',
+            '/       )))   \\  ',
+            '|               | ',
+            '|<o            )><',
+            '|        )))    | ',
+            '\\             /  ',
+            " '---------'    "
+          ]
+        },
+        {
+          minEaten: 55,
+          name: 'Мега Чонк',
+          speedFactor: 0.72,
+          hitRadius: 62,
+          fontSize: 19,
+          right: [
+            '     .-----------.  ',
+            '   /    ((((       \\ ',
+            '  |                 |',
+            ' >((             O> |',
+            '  |     ((((        |',
+            '   \\               / ',
+            "     '-----------'  "
+          ],
+          left: [
+            '  .-----------.     ',
+            ' /       ))))    \\   ',
+            '|                 |  ',
+            '| <O             ))< ',
+            '|        ))))     |  ',
+            ' \\               /   ',
+            "  '-----------'     "
+          ]
+        },
+        {
+          minEaten: 72,
+          name: 'Супер Чонк',
+          speedFactor: 0.67,
+          hitRadius: 72,
+          fontSize: 20,
+          right: [
+            '      .-------------.  ',
+            '    /    (((((        \\ ',
+            '   |                   |',
+            '  |                     |',
+            '>>((                 O> |',
+            '  |      (((((          |',
+            '   \\                   / ',
+            "     '---------------'  "
+          ],
+          left: [
+            '  .-------------.      ',
+            ' /        )))))    \\    ',
+            '|                   |   ',
+            '|                     |  ',
+            '| <O                 ))<<',
+            '|          )))))      |  ',
+            ' \\                   /   ',
+            "  '---------------'     "
+          ]
+        },
+        {
+          minEaten: 92,
+          name: 'Кит-Рыба',
+          speedFactor: 0.62,
+          hitRadius: 84,
+          fontSize: 21,
+          right: [
+            '       .---------------.   ',
+            '     /     ((((((        \\  ',
+            '    |                     | ',
+            '   |                       |',
+            '>>>((                   O> |',
+            '   |       ((((((          |',
+            '    \\                     / ',
+            "      '-----------------'  "
+          ],
+          left: [
+            '   .---------------.       ',
+            '  /        ))))))     \\     ',
+            ' |                     |    ',
+            '|                       |   ',
+            '| <O                   ))<<<',
+            '|          ))))))       |   ',
+            ' \\                     /    ',
+            "  '-----------------'      "
+          ]
+        },
+        {
+          minEaten: 115,
+          name: 'ГИГАНТ',
+          speedFactor: 0.58,
+          hitRadius: 96,
+          fontSize: 23,
+          right: [
+            '        .-----------------.   ',
+            '      /     (((((((         \\  ',
+            '     |                       | ',
+            '    |                         |',
+            '>>>>((                     O> |',
+            '    |        (((((((          |',
+            '     \\                       / ',
+            "       '-------------------'  "
+          ],
+          left: [
+            '   .-----------------.        ',
+            '  /         )))))))     \\      ',
+            ' |                       |     ',
+            '|                         |    ',
+            '| <O                     ))<<<<',
+            '|           )))))))       |    ',
+            ' \\                       /     ',
+            "  '-------------------'       "
+          ]
+        }
+      ];
+
+      // --- Sound Engine (Web Audio API) ---
+      let audioCtx = null;
+
+      function ensureAudio() {
+        if (!audioCtx) {
+          const Ctx = window.AudioContext || window.webkitAudioContext;
+          if (Ctx) audioCtx = new Ctx();
+        }
+        if (audioCtx && audioCtx.state === 'suspended') {
+          audioCtx.resume().catch(function () {});
+        }
+        return audioCtx;
+      }
+
+      function playChomp(stageIndex, isGolden) {
+        const ctx = ensureAudio();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        const baseFreq = Math.max(140, 440 - stageIndex * 28) + (isGolden ? 180 : 0);
+
+        osc.type = isGolden ? 'triangle' : 'sine';
+        osc.frequency.setValueAtTime(baseFreq, now);
+        osc.frequency.exponentialRampToValueAtTime(baseFreq * 1.45, now + 0.08);
+
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.linearRampToValueAtTime(0.12, now + 0.015);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + (isGolden ? 0.19 : 0.11));
+
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + (isGolden ? 0.2 : 0.12));
+      }
+
+      function playChonkUp() {
+        const ctx = ensureAudio();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+        const notes = [330, 440, 554.37, 659.25];
+        notes.forEach(function (freq, idx) {
+          const t = now + idx * 0.07;
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(freq, t);
+          gain.gain.setValueAtTime(0.08, t);
+          gain.gain.exponentialRampToValueAtTime(0.001, t + 0.16);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(t);
+          osc.stop(t + 0.17);
+        });
+      }
+
+      // --- DOM Elements ---
+      const canvas = document.getElementById('tankCanvas');
+      const ctx2d = canvas.getContext('2d');
+      const screenFrame = document.getElementById('screenFrame');
+      const screenOverlay = document.getElementById('screenOverlay');
+      const btnStart = document.getElementById('btnStart');
+      const joystickBase = document.getElementById('joystickBase');
+      const joystickKnob = document.getElementById('joystickKnob');
+
+      // --- Game State ---
+      const state = {
+        status: 'ready', // 'ready' | 'playing'
+        score: 0,
+        eaten: 0,
+        combo: 0,
+        stageIndex: 0,
+        width: 600,
+        height: 375,
+        time: 0,
+        dropTimer: 0,
+        bubbleTimer: 0,
+        giantBannerTimer: 0,
+        fish: {
+          x: 300,
+          y: 200,
+          vx: 0,
+          vy: 0,
+          facing: 1,
+          tilt: 0,
+          chompAnim: 0,
+          swimPhase: 0
+        },
+        flakes: [],
+        bubbles: [],
+        popups: [],
+        seaweeds: []
+      };
+
+      const keys = {
+        up: false,
+        down: false,
+        left: false,
+        right: false
+      };
+
+      const joystick = {
+        active: false,
+        pointerId: null,
+        dx: 0,
+        dy: 0
+      };
+
+      const pointer = {
+        active: false,
+        x: 300,
+        y: 200
+      };
+
+      let rafId = null;
+      let lastTs = 0;
+
+      // --- Helpers ---
+      function getStageForEaten(count) {
+        let idx = 0;
+        for (let i = 0; i < CHONK_STAGES.length; i++) {
+          if (count >= CHONK_STAGES[i].minEaten) idx = i;
+        }
+        return idx;
+      }
+
+      function initSeaweeds() {
+        state.seaweeds = [];
+        const count = Math.max(4, Math.floor(state.width / 110));
+        for (let i = 0; i < count; i++) {
+          state.seaweeds.push({
+            x: 40 + (i + 0.35) * ((state.width - 80) / count),
+            height: 3 + (i % 3),
+            phase: i * 1.3
+          });
+        }
+      }
+
+      function resizeCanvas() {
+        const rect = screenFrame.getBoundingClientRect();
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const w = Math.max(260, Math.floor(rect.width));
+        const h = Math.max(220, Math.floor(rect.height));
+
+        canvas.width = Math.floor(w * dpr);
+        canvas.height = Math.floor(h * dpr);
+        ctx2d.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        state.width = w;
+        state.height = h;
+
+        state.fish.x = Math.min(Math.max(state.fish.x, 48), w - 48);
+        state.fish.y = Math.min(Math.max(state.fish.y, 48), h - 48);
+        initSeaweeds();
+        render();
+      }
+
+      function spawnFlake(xOverride, isBurst) {
+        const margin = 30;
+        const x = typeof xOverride === 'number'
+          ? Math.min(Math.max(xOverride, margin), state.width - margin)
+          : margin + Math.random() * Math.max(20, state.width - margin * 2);
+
+        const isGolden = Math.random() < (isBurst ? 0.18 : 0.12);
+        const chars = isGolden ? ['★'] : ['*', '·', '✦', '°', '¤'];
+        const char = chars[Math.floor(Math.random() * chars.length)];
+        const baseSpeed = 46 + Math.random() * 40 + Math.min(state.eaten * 0.5, 44);
+
+        state.flakes.push({
+          x: x,
+          y: 22 + Math.random() * 14,
+          vy: baseSpeed,
+          swayAmp: 14 + Math.random() * 18,
+          swayFreq: 1.8 + Math.random() * 1.6,
+          phase: Math.random() * Math.PI * 2,
+          char: char,
+          golden: isGolden,
+          size: isGolden ? 18 : (14 + Math.floor(Math.random() * 4))
+        });
+      }
+
+      function spawnBubble(x, y) {
+        const chars = ['o', '°', '.'];
+        state.bubbles.push({
+          x: typeof x === 'number' ? x : 24 + Math.random() * (state.width - 48),
+          y: typeof y === 'number' ? y : state.height - 16,
+          vy: 26 + Math.random() * 34,
+          char: chars[Math.floor(Math.random() * chars.length)],
+          phase: Math.random() * Math.PI * 2
+        });
+      }
+
+      function addPopup(x, y, text, color) {
+        state.popups.push({
+          x: x,
+          y: y,
+          text: text,
+          color: color || '#e9d5ff',
+          life: 0.95,
+          maxLife: 0.95
+        });
+      }
+
+      function startGame() {
+        ensureAudio();
+        state.status = 'playing';
+        screenOverlay.classList.add('hidden');
+        state.fish.x = state.width * 0.5;
+        state.fish.y = state.height * 0.56;
+        if (state.flakes.length === 0) {
+          spawnFlake(state.width * 0.35, false);
+          spawnFlake(state.width * 0.65, false);
+        }
+      }
+
+      // --- Smooth Update Loop ---
+      function update(dt) {
+        state.time += dt;
+
+        // Ambient bubbles
+        state.bubbleTimer -= dt;
+        if (state.bubbleTimer <= 0) {
+          spawnBubble();
+          state.bubbleTimer = 0.55 + Math.random() * 0.8;
+        }
+
+        for (let i = state.bubbles.length - 1; i >= 0; i--) {
+          const b = state.bubbles[i];
+          b.y -= b.vy * dt;
+          b.x += Math.sin(state.time * 2.5 + b.phase) * 10 * dt;
+          if (b.y < 20) state.bubbles.splice(i, 1);
+        }
+
+        const spdNow = Math.hypot(state.fish.vx, state.fish.vy);
+        state.fish.swimPhase += dt * (4.0 + Math.min(9.5, spdNow * 0.03));
+
+        if (state.status !== 'playing') return;
+
+        const stage = CHONK_STAGES[state.stageIndex];
+        const maxSpeed = 330 * stage.speedFactor;
+
+        let targetVx = 0;
+        let targetVy = 0;
+        let hasInput = false;
+
+        let kx = 0;
+        let ky = 0;
+        if (keys.left) kx -= 1;
+        if (keys.right) kx += 1;
+        if (keys.up) ky -= 1;
+        if (keys.down) ky += 1;
+
+        if (kx !== 0 || ky !== 0) {
+          pointer.active = false;
+          hasInput = true;
+          const len = Math.hypot(kx, ky);
+          targetVx = (kx / len) * maxSpeed;
+          targetVy = (ky / len) * maxSpeed;
+        } else if (joystick.active) {
+          pointer.active = false;
+          const jMag = Math.hypot(joystick.dx, joystick.dy);
+          if (jMag > 0.06) {
+            hasInput = true;
+            const easedMag = Math.pow(Math.min(1, jMag), 1.3);
+            targetVx = (joystick.dx / jMag) * easedMag * maxSpeed;
+            targetVy = (joystick.dy / jMag) * easedMag * maxSpeed;
+          }
+        } else if (pointer.active) {
+          const dx = pointer.x - state.fish.x;
+          const dy = pointer.y - state.fish.y;
+          const dist = Math.hypot(dx, dy);
+          if (dist > 4) {
+            hasInput = true;
+            const approachSpeed = Math.min(maxSpeed, dist * 4.2);
+            targetVx = (dx / dist) * approachSpeed;
+            targetVy = (dy / dist) * approachSpeed;
+          }
+        }
+
+        const responseRate = hasInput ? 8.5 : 4.2;
+        const blend = 1 - Math.exp(-responseRate * dt);
+        state.fish.vx += (targetVx - state.fish.vx) * blend;
+        state.fish.vy += (targetVy - state.fish.vy) * blend;
+
+        if (state.fish.vx > 18) {
+          state.fish.facing = 1;
+        } else if (state.fish.vx < -18) {
+          state.fish.facing = -1;
+        }
+
+        const targetTilt = Math.max(-0.24, Math.min(0.24, (state.fish.vy / 280) * 0.2 * state.fish.facing));
+        state.fish.tilt += (targetTilt - state.fish.tilt) * (1 - Math.exp(-10 * dt));
+
+        state.fish.x += state.fish.vx * dt;
+        state.fish.y += state.fish.vy * dt;
+
+        // Soft tank bounds
+        const padX = Math.min(state.width * 0.36, Math.max(36, stage.hitRadius * 0.92 + 10));
+        const padTop = Math.min(state.height * 0.32, 32 + stage.hitRadius * 0.42);
+        const padBottom = Math.min(state.height * 0.32, 24 + stage.hitRadius * 0.42);
+
+        if (state.fish.x < padX) {
+          state.fish.x = padX;
+          state.fish.vx *= -0.25;
+        } else if (state.fish.x > state.width - padX) {
+          state.fish.x = state.width - padX;
+          state.fish.vx *= -0.25;
+        }
+
+        if (state.fish.y < padTop) {
+          state.fish.y = padTop;
+          state.fish.vy *= -0.25;
+        } else if (state.fish.y > state.height - padBottom) {
+          state.fish.y = state.height - padBottom;
+          state.fish.vy *= -0.25;
+        }
+
+        if (state.fish.chompAnim > 0) {
+          state.fish.chompAnim = Math.max(0, state.fish.chompAnim - dt * 4.5);
+        }
+        if (state.giantBannerTimer > 0) {
+          state.giantBannerTimer = Math.max(0, state.giantBannerTimer - dt);
+        }
+
+        // Auto-drop flakes
+        state.dropTimer -= dt;
+        if (state.dropTimer <= 0) {
+          spawnFlake(undefined, false);
+          const interval = Math.max(0.45, 1.2 - state.eaten * 0.008);
+          state.dropTimer = interval + Math.random() * 0.35;
+        }
+
+        // Update flakes & collisions
+        const catchRadius = stage.hitRadius + 14;
+        for (let i = state.flakes.length - 1; i >= 0; i--) {
+          const f = state.flakes[i];
+          f.y += f.vy * dt;
+          f.x += Math.sin(state.time * f.swayFreq + f.phase) * f.swayAmp * dt;
+
+          const dist = Math.hypot(f.x - state.fish.x, f.y - state.fish.y);
+          if (dist <= catchRadius) {
+            state.flakes.splice(i, 1);
+            state.eaten += 1;
+            state.combo += 1;
+            const mult = Math.min(5, 1 + Math.floor(state.combo / 4));
+            const pts = (f.golden ? 3 : 1) * mult;
+            state.score += pts;
+            state.fish.chompAnim = 1;
+
+            const newStage = getStageForEaten(state.eaten);
+            if (newStage > state.stageIndex) {
+              state.stageIndex = newStage;
+              playChonkUp();
+              addPopup(state.fish.x, Math.max(36, state.fish.y - stage.hitRadius - 8), CHONK_STAGES[newStage].name + '!', '#fbbf24');
+              if (newStage === CHONK_STAGES.length - 1) {
+                state.giantBannerTimer = 4.5;
+              }
+            } else {
+              playChomp(state.stageIndex, f.golden);
+              const label = f.golden ? ('+' + pts + ' ★') : (state.combo % 5 === 0 ? 'ням! +' + pts : '+' + pts);
+              addPopup(f.x, f.y - 6, label, f.golden ? '#fbbf24' : '#e9d5ff');
+            }
+
+            spawnBubble(state.fish.x + state.fish.facing * (stage.hitRadius * 0.75), state.fish.y - 4);
+            continue;
+          }
+
+          if (f.y > state.height - 14) {
+            state.flakes.splice(i, 1);
+            state.combo = 0;
+          }
+        }
+
+        // Update popups
+        for (let i = state.popups.length - 1; i >= 0; i--) {
+          const p = state.popups[i];
+          p.y -= 28 * dt;
+          p.life -= dt;
+          if (p.life <= 0) state.popups.splice(i, 1);
+        }
+      }
+
+      // --- Render Animated Undulating ASCII Fish ---
+      function renderWigglingFish(stage) {
+        const lines = state.fish.facing >= 0 ? stage.right : stage.left;
+        const bob = Math.sin(state.time * 3.6) * 2.2;
+        const scalePop = 1 + state.fish.chompAnim * 0.12;
+        const spd = Math.hypot(state.fish.vx, state.fish.vy);
+
+        ctx2d.save();
+        ctx2d.translate(state.fish.x, state.fish.y + bob);
+        ctx2d.rotate(state.fish.tilt);
+        ctx2d.scale(scalePop, scalePop);
+        ctx2d.font = '800 ' + stage.fontSize + 'px "JetBrains Mono", Consolas, monospace';
+        ctx2d.fillStyle = '#c084fc';
+        ctx2d.shadowColor = 'rgba(168, 85, 247, 0.55)';
+        ctx2d.shadowBlur = 10;
+        ctx2d.textAlign = 'center';
+        ctx2d.textBaseline = 'middle';
+
+        const charW = ctx2d.measureText('M').width;
+        const lineHeight = stage.fontSize * 1.12;
+        const totalH = (lines.length - 1) * lineHeight;
+
+        let maxCols = 0;
+        for (let r = 0; r < lines.length; r++) {
+          if (lines[r].length > maxCols) maxCols = lines[r].length;
+        }
+
+        const speedRatio = Math.min(1, spd / 240);
+        const baseAmp = 1.6 + speedRatio * 4.5;
+        const waveFreq = 0.55;
+
+        for (let r = 0; r < lines.length; r++) {
+          const line = lines[r];
+          const cy = -totalH / 2 + r * lineHeight;
+          const startX = -((line.length - 1) * charW) / 2;
+
+          for (let c = 0; c < line.length; c++) {
+            let ch = line[c];
+            if (ch === ' ') continue;
+
+            const normFromHead = state.fish.facing >= 0
+              ? (maxCols > 1 ? (maxCols - 1 - c) / (maxCols - 1) : 0)
+              : (maxCols > 1 ? c / (maxCols - 1) : 0);
+
+            const colPos = state.fish.facing >= 0 ? c : (maxCols - 1 - c);
+            const waveOffset = Math.sin(state.fish.swimPhase - colPos * waveFreq) * baseAmp * (0.28 + normFromHead * 0.95);
+            const swayX = Math.cos(state.fish.swimPhase - colPos * waveFreq) * (0.6 + speedRatio * 1.1) * normFromHead;
+
+            if (state.fish.chompAnim > 0.35 && (ch === 'o' || ch === 'O')) {
+              ch = '0';
+            }
+
+            ctx2d.fillText(ch, startX + c * charW + swayX, cy + waveOffset);
+          }
+        }
+
+        ctx2d.restore();
+      }
+
+      // --- Render ---
+      function render() {
+        const w = state.width;
+        const h = state.height;
+
+        // Deep black-purple water background
+        const grad = ctx2d.createLinearGradient(0, 0, 0, h);
+        grad.addColorStop(0, '#130924');
+        grad.addColorStop(1, '#07040d');
+        ctx2d.fillStyle = grad;
+        ctx2d.fillRect(0, 0, w, h);
+
+        ctx2d.textAlign = 'center';
+        ctx2d.textBaseline = 'middle';
+
+        // Animated water surface wave
+        ctx2d.font = '600 13px "JetBrains Mono", Consolas, monospace';
+        ctx2d.fillStyle = 'rgba(168, 85, 247, 0.45)';
+        const waveStep = 24;
+        const offset = (state.time * 18) % waveStep;
+        for (let x = -waveStep; x < w + waveStep; x += waveStep) {
+          const wy = 14 + Math.sin((x + state.time * 40) * 0.05) * 2;
+          ctx2d.fillText('~', x + offset, wy);
+        }
+
+        // Minimal in-tank readout
+        if (state.status === 'playing') {
+          ctx2d.save();
+          ctx2d.textAlign = 'left';
+          ctx2d.font = '700 12px "JetBrains Mono", Consolas, monospace';
+          ctx2d.fillStyle = 'rgba(216, 180, 254, 0.72)';
+          ctx2d.fillText('Корм: ' + state.score + ' · ' + CHONK_STAGES[state.stageIndex].name, 12, 32);
+          ctx2d.restore();
+        }
+
+        // Seaweed at bottom
+        ctx2d.font = '600 14px "JetBrains Mono", Consolas, monospace';
+        ctx2d.fillStyle = 'rgba(139, 92, 246, 0.35)';
+        for (let i = 0; i < state.seaweeds.length; i++) {
+          const sw = state.seaweeds[i];
+          for (let seg = 0; seg < sw.height; seg++) {
+            const sway = Math.sin(state.time * 2 + sw.phase + seg * 0.7) > 0 ? '(' : ')';
+            ctx2d.fillText(sway, sw.x, h - 18 - seg * 14);
+          }
+        }
+
+        // Sandy floor ASCII
+        ctx2d.font = '600 12px "JetBrains Mono", Consolas, monospace';
+        ctx2d.fillStyle = 'rgba(167, 139, 250, 0.35)';
+        const floorPattern = '._.-._.-';
+        const repeats = Math.ceil(w / 56) + 1;
+        ctx2d.fillText(floorPattern.repeat(repeats), w / 2, h - 8);
+
+        // Bubbles
+        ctx2d.font = '600 13px "JetBrains Mono", Consolas, monospace';
+        ctx2d.fillStyle = 'rgba(192, 132, 252, 0.5)';
+        for (let i = 0; i < state.bubbles.length; i++) {
+          const b = state.bubbles[i];
+          ctx2d.fillText(b.char, b.x, b.y);
+        }
+
+        // Flakes
+        for (let i = 0; i < state.flakes.length; i++) {
+          const f = state.flakes[i];
+          ctx2d.font = '700 ' + f.size + 'px "JetBrains Mono", Consolas, monospace';
+          ctx2d.fillStyle = f.golden ? '#fbbf24' : '#e9d5ff';
+          ctx2d.fillText(f.char, f.x, f.y);
+        }
+
+        // Undulating ASCII Fish
+        renderWigglingFish(CHONK_STAGES[state.stageIndex]);
+
+        // Giant banner
+        if (state.giantBannerTimer > 0) {
+          ctx2d.save();
+          ctx2d.globalAlpha = Math.min(1, state.giantBannerTimer);
+          ctx2d.font = '800 14px "JetBrains Mono", Consolas, monospace';
+          ctx2d.fillStyle = '#fbbf24';
+          ctx2d.fillText('РЫБКА ВЫРОСЛА В ГИГАНТА!', w / 2, 52);
+          ctx2d.restore();
+        }
+
+        // Popups
+        ctx2d.font = '700 13px "JetBrains Mono", Consolas, monospace';
+        for (let i = 0; i < state.popups.length; i++) {
+          const p = state.popups[i];
+          ctx2d.save();
+          ctx2d.globalAlpha = Math.max(0, p.life / p.maxLife);
+          ctx2d.fillStyle = p.color;
+          ctx2d.fillText(p.text, p.x, p.y);
+          ctx2d.restore();
+        }
+      }
+
+      function loop(ts) {
+        if (!lastTs) lastTs = ts;
+        const dt = Math.min(0.05, (ts - lastTs) / 1000);
+        lastTs = ts;
+        update(dt);
+        render();
+        rafId = window.requestAnimationFrame(loop);
+      }
+
+      // --- Analog Virtual Joystick Logic ---
+      function resetJoystick() {
+        joystick.active = false;
+        joystick.pointerId = null;
+        joystick.dx = 0;
+        joystick.dy = 0;
+        joystickBase.classList.remove('active');
+        joystickKnob.style.transform = 'translate3d(0px, 0px, 0px)';
+      }
+
+      function updateJoystickFromClient(clientX, clientY) {
+        const rect = joystickBase.getBoundingClientRect();
+        const cx = rect.left + rect.width / 2;
+        const cy = rect.top + rect.height / 2;
+        const maxRadius = rect.width * 0.36;
+
+        let dx = clientX - cx;
+        let dy = clientY - cy;
+        const dist = Math.hypot(dx, dy);
+
+        if (dist > maxRadius) {
+          dx = (dx / dist) * maxRadius;
+          dy = (dy / dist) * maxRadius;
+        }
+
+        joystick.dx = dx / maxRadius;
+        joystick.dy = dy / maxRadius;
+        joystickKnob.style.transform = 'translate3d(' + dx.toFixed(1) + 'px, ' + dy.toFixed(1) + 'px, 0px)';
+      }
+
+      joystickBase.addEventListener('pointerdown', function (e) {
+        e.preventDefault();
+        ensureAudio();
+        if (state.status === 'ready') startGame();
+        if (state.status !== 'playing') return;
+
+        joystick.active = true;
+        joystick.pointerId = e.pointerId;
+        joystickBase.classList.add('active');
+        if (joystickBase.setPointerCapture) {
+          try { joystickBase.setPointerCapture(e.pointerId); } catch (err) {}
+        }
+        updateJoystickFromClient(e.clientX, e.clientY);
+      });
+
+      joystickBase.addEventListener('pointermove', function (e) {
+        if (!joystick.active || e.pointerId !== joystick.pointerId) return;
+        e.preventDefault();
+        updateJoystickFromClient(e.clientX, e.clientY);
+      });
+
+      function endJoystick(e) {
+        if (!joystick.active || (e.pointerId !== undefined && e.pointerId !== joystick.pointerId)) return;
+        resetJoystick();
+      }
+
+      joystickBase.addEventListener('pointerup', endJoystick);
+      joystickBase.addEventListener('pointercancel', endJoystick);
+      joystickBase.addEventListener('lostpointercapture', resetJoystick);
+
+      // --- Event Listeners ---
+      btnStart.addEventListener('click', startGame);
+
+      window.addEventListener('keydown', function (e) {
+        const code = e.code;
+        if (code === 'ArrowUp' || code === 'KeyW') {
+          e.preventDefault();
+          keys.up = true;
+        } else if (code === 'ArrowDown' || code === 'KeyS') {
+          e.preventDefault();
+          keys.down = true;
+        } else if (code === 'ArrowLeft' || code === 'KeyA') {
+          e.preventDefault();
+          keys.left = true;
+        } else if (code === 'ArrowRight' || code === 'KeyD') {
+          e.preventDefault();
+          keys.right = true;
+        }
+      });
+
+      window.addEventListener('keyup', function (e) {
+        const code = e.code;
+        if (code === 'ArrowUp' || code === 'KeyW') keys.up = false;
+        else if (code === 'ArrowDown' || code === 'KeyS') keys.down = false;
+        else if (code === 'ArrowLeft' || code === 'KeyA') keys.left = false;
+        else if (code === 'ArrowRight' || code === 'KeyD') keys.right = false;
+      });
+
+      function setPointerFromEvent(e) {
+        const rect = canvas.getBoundingClientRect();
+        pointer.x = e.clientX - rect.left;
+        pointer.y = e.clientY - rect.top;
+        pointer.active = true;
+      }
+
+      canvas.addEventListener('pointerdown', function (e) {
+        if (state.status !== 'playing') return;
+        ensureAudio();
+        setPointerFromEvent(e);
+      });
+
+      canvas.addEventListener('pointermove', function (e) {
+        if (state.status !== 'playing') return;
+        if (e.pointerType === 'mouse' || e.buttons > 0) {
+          setPointerFromEvent(e);
+        }
+      });
+
+      canvas.addEventListener('pointerleave', function () {
+        pointer.active = false;
+      });
+
+      window.addEventListener('resize', resizeCanvas);
+      window.addEventListener('load', function () {
+        resizeCanvas();
+        if (rafId) window.cancelAnimationFrame(rafId);
+        lastTs = 0;
+        rafId = window.requestAnimationFrame(loop);
+      });
+    })();
+  </script>
+</body>
+</html>
